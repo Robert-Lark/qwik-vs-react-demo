@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>React vs Qwik — above-the-fold JS shipping</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --panel: #161922;
+        --border: #2a2f3c;
+        --text: #e6e9ef;
+        --muted: #8a93a6;
+        --accent-react: #61dafb;
+        --accent-qwik: #ac6cff;
+        --bad: #ff7b7b;
+        --good: #5fd07a;
+        --warn: #ffd166;
+        --code-bg: #0a0c10;
+        --hl: #1d2434;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+      }
+      header h1 { margin: 0 0 .25rem; font-size: 1.25rem; }
+      header p { margin: 0; color: var(--muted); }
+      header p code {
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 3px;
+        font-size: 12px;
+      }
+
+      /* Headline comparison card spans full width above the iframes */
+      .headline {
+        margin: 1rem;
+        padding: 1rem 1.25rem;
+        background: linear-gradient(180deg, var(--hl) 0%, var(--panel) 100%);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .headline h2 {
+        margin: 0 0 .25rem;
+        font-size: 1rem;
+      }
+      .headline .sub {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: .9rem;
+      }
+      .table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .table th, .table td {
+        padding: .5rem .75rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      .table th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .table td.metric {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .row-headline {
+        background: rgba(95, 208, 122, 0.06);
+      }
+      .row-headline td.metric.good { color: var(--good); font-weight: 600; }
+      .row-headline td.metric.bad { color: var(--bad); font-weight: 600; }
+      .row-headline td:first-child { font-weight: 600; }
+      .col-react-h { color: var(--accent-react); }
+      .col-qwik-h { color: var(--accent-qwik); }
+
+      .label-pill {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 3px;
+        font-size: 11px;
+        background: var(--border);
+        color: var(--muted);
+        margin-left: .5rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+      }
+      .label-pill.headline {
+        background: var(--good);
+        color: #06120a;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        padding: 0 1rem 1rem;
+      }
+      @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+      .col {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .col-head {
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .col-head h2 { margin: 0; font-size: 1rem; }
+      .react h2 { color: var(--accent-react); }
+      .qwik h2 { color: var(--accent-qwik); }
+
+      iframe {
+        width: 100%;
+        height: 220px;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: #fff;
+      }
+      .panel {
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .panel:last-child { border-bottom: 0; }
+      .panel h3 {
+        margin: 0 0 .5rem;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--muted);
+      }
+      .chunklist {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: .5rem .75rem;
+      }
+      .chunklist .row {
+        display: flex;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: 1px 0;
+      }
+      .chunklist .row .url { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .chunklist .row .size { white-space: nowrap; }
+      .chunklist .row .tag {
+        display: inline-block;
+        padding: 0 5px;
+        border-radius: 3px;
+        font-size: 10px;
+        margin-left: .25rem;
+      }
+      .tag.framework { background: #2a3a5c; color: #aac8ff; }
+      .tag.app { background: #5c2a3a; color: #ffaac8; }
+      .tag.handler { background: #3a5c2a; color: #c8ffaa; }
+      .tag.preloaded { background: #5c4a2a; color: #ffd9aa; }
+
+      pre.code {
+        margin: 0;
+        padding: .5rem .75rem;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        line-height: 1.45;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .console {
+        height: 180px;
+        overflow-y: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: .5rem .75rem;
+      }
+      .console .line { padding: 1px 0; }
+      .console .module { color: var(--accent-react); }
+      .qwik .console .module { color: var(--accent-qwik); }
+      .console .handler { color: var(--good); }
+      .console .empty { color: var(--muted); font-style: italic; }
+      .actions {
+        display: flex;
+        gap: .5rem;
+        flex-wrap: wrap;
+      }
+      button.action {
+        background: var(--border);
+        color: var(--text);
+        border: 0;
+        padding: .35rem .75rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font: inherit;
+      }
+      button.action:hover { background: #38405240; }
+
+      .verdict {
+        margin: 0 1rem 1rem;
+        padding: 1rem 1.25rem;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+      }
+      .verdict h2 { margin: 0 0 .5rem; font-size: 1rem; }
+      .verdict ul { margin: .5rem 0 0; padding-left: 1.25rem; color: var(--muted); }
+      .verdict ul li { margin-bottom: .35rem; }
+      .verdict strong { color: var(--text); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>React vs Qwik — who pays for above-the-fold JS?</h1>
+      <p>
+        Both apps render an identical SSR'd page with four components above the fold:
+        <code>Header</code>, <code>Hero</code>, <code>LikeButton</code>, <code>Counter</code>.
+        The dashboard breaks down JS payload by what's framework code vs application code,
+        and what executes before any user interaction.
+      </p>
+    </header>
+
+    <!-- Headline comparison: framework vs app code, side-by-side -->
+    <section class="headline">
+      <h2>Cost breakdown — what the browser parses & executes on initial paint</h2>
+      <div class="sub">
+        Bytes are uncompressed (what the JS engine actually parses and runs).
+        The headline row strips out framework cost so the comparison is purely
+        the four interactive components.
+      </div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th class="col-react-h">React (vanilla SSR + hydrate)</th>
+            <th class="col-qwik-h">Qwik (resumable SSR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Framework runtime executed on load
+              <span class="label-pill">acknowledged</span>
+            </td>
+            <td class="metric" id="r-framework-load">…</td>
+            <td class="metric" id="q-framework-load">…</td>
+          </tr>
+          <tr>
+            <td>Framework runtime preloaded (not executed on load)</td>
+            <td class="metric" id="r-framework-preload">…</td>
+            <td class="metric" id="q-framework-preload">…</td>
+          </tr>
+          <tr class="row-headline">
+            <td>App code executed on initial load
+              <span class="label-pill headline">apples-to-apples</span>
+            </td>
+            <td class="metric bad" id="r-app">…</td>
+            <td class="metric good" id="q-app">…</td>
+          </tr>
+          <tr>
+            <td>App code preloaded (not executed on load)
+              <span class="label-pill">opportunistic</span>
+            </td>
+            <td class="metric" id="r-app-preload">…</td>
+            <td class="metric" id="q-app-preload">…</td>
+          </tr>
+          <tr>
+            <td>App code per click (downloaded + executed on interaction)</td>
+            <td class="metric" id="r-perclick">…</td>
+            <td class="metric" id="q-perclick">…</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="grid">
+      <section class="col react">
+        <div class="col-head">
+          <h2>React (vanilla, SSR + hydrate)</h2>
+        </div>
+        <iframe id="react-frame" src="http://localhost:5173/" title="React app"></iframe>
+
+        <div class="panel">
+          <h3>Chunks loaded on initial paint</h3>
+          <div class="chunklist" id="react-chunks">…</div>
+        </div>
+
+        <div class="panel">
+          <h3>Sample &lt;button&gt; in SSR'd HTML</h3>
+          <pre class="code" id="react-button">…</pre>
+        </div>
+
+        <div class="panel">
+          <h3>
+            Console output from iframe
+            <span style="color: var(--muted); font-weight: 400; text-transform: none;">
+              — <span id="react-count">0</span> messages
+            </span>
+          </h3>
+          <div class="console" id="react-console">
+            <div class="line empty">waiting for messages…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>
+            Click → handler latency
+            <span style="color: var(--muted); font-weight: 400; text-transform: none;">
+              — last <span id="react-latency-last">—</span>, avg <span id="react-latency-avg">—</span> over <span id="react-latency-n">0</span>
+            </span>
+          </h3>
+          <div class="console" id="react-latency">
+            <div class="line empty">click a button to measure</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="actions">
+            <button class="action" data-target="react" data-action="reload">↻ Reload iframe</button>
+            <button class="action" data-target="react" data-action="click-like">Click Like</button>
+            <button class="action" data-target="react" data-action="click-counter">Click Counter</button>
+            <button class="action" data-target="react" data-action="cold-click">Reload + click ASAP (cold-ish)</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="col qwik">
+        <div class="col-head">
+          <h2>Qwik (resumable, SSR)</h2>
+        </div>
+        <iframe id="qwik-frame" src="http://127.0.0.1:5174/" title="Qwik app"></iframe>
+
+        <div class="panel">
+          <h3>Chunks referenced by SSR'd HTML</h3>
+          <div class="chunklist" id="qwik-chunks">…</div>
+        </div>
+
+        <div class="panel">
+          <h3>Sample &lt;button&gt; in SSR'd HTML</h3>
+          <pre class="code" id="qwik-button">…</pre>
+        </div>
+
+        <div class="panel">
+          <h3>
+            Console output from iframe
+            <span style="color: var(--muted); font-weight: 400; text-transform: none;">
+              — <span id="qwik-count">0</span> messages
+            </span>
+          </h3>
+          <div class="console" id="qwik-console">
+            <div class="line empty">waiting for messages…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>
+            Click → handler latency
+            <span style="color: var(--muted); font-weight: 400; text-transform: none;">
+              — last <span id="qwik-latency-last">—</span>, avg <span id="qwik-latency-avg">—</span> over <span id="qwik-latency-n">0</span>
+            </span>
+          </h3>
+          <div class="console" id="qwik-latency">
+            <div class="line empty">click a button to measure</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="actions">
+            <button class="action" data-target="qwik" data-action="reload">↻ Reload iframe</button>
+            <button class="action" data-target="qwik" data-action="click-like">Click Like</button>
+            <button class="action" data-target="qwik" data-action="click-counter">Click Counter</button>
+            <button class="action" data-target="qwik" data-action="cold-click">Reload + click ASAP (cold-ish)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="verdict">
+      <h2>Reading the comparison</h2>
+      <ul>
+        <li>
+          <strong>Framework runtime</strong> is what each framework needs to do its job at all.
+          Acknowledged — Qwik <em>does</em> have a smaller runtime. This row is not the argument.
+        </li>
+        <li>
+          <strong>App code executed on initial load</strong> is the apples-to-apples row.
+          It's the cost of <em>your four components</em>, with framework weight stripped out.
+          React parses + executes every byte of <code>index-*.js</code> during hydration —
+          including the static <code>Header</code> and <code>Hero</code>. Qwik executes
+          <em>none</em> of the component code on load; it sits in the HTML as a serialized
+          state map plus on-demand handler references.
+        </li>
+        <li>
+          <strong>App code preloaded but NOT executed</strong>: Qwik may opportunistically
+          download segment chunks during browser idle so a future click feels instant. Those
+          bytes hit the HTTP cache but never enter the JS engine until interaction. React's
+          equivalent is "0" because there is no segment system — everything has already been
+          executed.
+        </li>
+        <li>
+          <strong>App code per click</strong>: in React it's 0 because the handler was already
+          parsed and attached during hydration. In Qwik this is the per-segment chunk fetched
+          on first interaction (open the iframe's Network tab to see it).
+        </li>
+        <li>
+          The static <code>Header</code> and <code>Hero</code> have no event handlers, yet they
+          contribute bytes to React's <code>index-*.js</code> and are walked by
+          <code>hydrateRoot</code>. In Qwik they contribute zero client bytes, ever.
+        </li>
+      </ul>
+    </section>
+
+    <script>
+      const fmtBytes = (n) => {
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(2)} KB`;
+        return `${(n / 1024 / 1024).toFixed(2)} MB`;
+      };
+      const escapeHtml = (s) =>
+        s.replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[c]));
+
+      function renderChunkList(elId, chunks, classifyFn) {
+        const el = document.getElementById(elId);
+        if (!chunks.length) {
+          el.textContent = "(none)";
+          return;
+        }
+        el.innerHTML = chunks
+          .sort((a, b) => b.bytes - a.bytes)
+          .map((c) => {
+            const [tag, label] = classifyFn(c);
+            return `
+              <div class="row">
+                <span class="url">${escapeHtml(c.url)}<span class="tag ${tag}">${label}</span></span>
+                <span class="size">${fmtBytes(c.bytes)}</span>
+              </div>`;
+          })
+          .join("");
+      }
+
+      async function loadStats() {
+        const r = await fetch("/api/stats");
+        const data = await r.json();
+
+        const muted = (s) => `<span style="color:var(--muted)">${s}</span>`;
+
+        // Framework executed on load
+        document.getElementById("r-framework-load").innerHTML =
+          fmtBytes(data.react.frameworkOnLoad) + ' ' + muted("react + react-dom");
+        document.getElementById("q-framework-load").innerHTML =
+          fmtBytes(data.qwik.frameworkOnLoad) +
+          ' ' + muted("qwikloader + prefetch service");
+
+        // Framework preloaded (not executed)
+        document.getElementById("r-framework-preload").innerHTML =
+          '0 B ' + muted("N/A — Vite has no preload-without-execute path");
+        document.getElementById("q-framework-preload").innerHTML =
+          fmtBytes(data.qwik.frameworkPreloaded) +
+          ' ' + muted("Qwik core: dormant until first click resumes a handler");
+
+        // App code executed on initial load — THE APPLES-TO-APPLES ROW
+        document.getElementById("r-app").innerHTML =
+          fmtBytes(data.react.appOnLoad) +
+          ' ' + muted("all 4 components, hydrated on load");
+        document.getElementById("q-app").innerHTML =
+          fmtBytes(data.qwik.appOnLoad) +
+          ' ' + muted("no component code runs until interaction");
+
+        // App code preloaded (not executed on load)
+        document.getElementById("r-app-preload").innerHTML =
+          '0 B ' + muted("N/A — no segment system");
+        document.getElementById("q-app-preload").innerHTML =
+          fmtBytes(data.qwik.appPreloaded) +
+          ' ' + muted("dormant until idle preload triggers");
+
+        // Per click
+        document.getElementById("r-perclick").innerHTML =
+          '0 B ' + muted("handler already attached during hydration");
+        document.getElementById("q-perclick").innerHTML =
+          `~${fmtBytes(data.qwik.appPerClickAvg)} ` +
+          muted(`avg across ${data.qwik.handlerCount} handler segment(s)`);
+
+        // Per-side chunk lists
+        renderChunkList("react-chunks", data.react.chunks, (c) =>
+          c.category === "framework"
+            ? ["framework", "framework"]
+            : ["app", "app code"]
+        );
+        renderChunkList("qwik-chunks", data.qwik.chunks, (c) => {
+          const tag =
+            c.when === "load"
+              ? c.what === "app" ? "app" : "framework"
+              : c.when === "click"
+              ? "handler"
+              : "preloaded";
+          const label =
+            c.when === "load"
+              ? `executes on load · ${c.what}`
+              : c.when === "click"
+              ? "executes on click · app"
+              : `preloaded · ${c.what}`;
+          return [tag, label];
+        });
+
+        // Sample button HTML
+        document.getElementById("react-button").textContent = data.react.sample;
+        document.getElementById("qwik-button").textContent = data.qwik.sample;
+      }
+
+      const consoles = {
+        react: document.getElementById("react-console"),
+        qwik: document.getElementById("qwik-console"),
+      };
+      const counts = {
+        react: { el: document.getElementById("react-count"), n: 0 },
+        qwik: { el: document.getElementById("qwik-count"), n: 0 },
+      };
+
+      function appendLine(source, text) {
+        const c = consoles[source];
+        if (!c) return;
+        if (c.firstElementChild && c.firstElementChild.classList.contains("empty")) {
+          c.innerHTML = "";
+        }
+        const div = document.createElement("div");
+        div.className = "line";
+        if (text.includes("[module]")) div.classList.add("module");
+        else if (text.includes("[handler]")) div.classList.add("handler");
+        div.textContent = text;
+        c.appendChild(div);
+        c.scrollTop = c.scrollHeight;
+        counts[source].n++;
+        counts[source].el.textContent = counts[source].n;
+      }
+
+      // Latency tracking — t0 when click cmd sent, t1 when first [handler] msg returns.
+      const latencyState = {
+        react: { pendingT0: null, pendingLabel: null, history: [], el: document.getElementById("react-latency") },
+        qwik: { pendingT0: null, pendingLabel: null, history: [], el: document.getElementById("qwik-latency") },
+      };
+
+      function recordLatency(source, ms, label, mode) {
+        const s = latencyState[source];
+        s.history.push(ms);
+        if (s.el.firstElementChild?.classList.contains("empty")) s.el.innerHTML = "";
+        const div = document.createElement("div");
+        div.className = "line";
+        const tag = mode === "cold" ? " · cold-ish" : "";
+        div.textContent = `${label}: ${ms.toFixed(2)} ms${tag}`;
+        s.el.appendChild(div);
+        s.el.scrollTop = s.el.scrollHeight;
+        document.getElementById(`${source}-latency-last`).textContent = `${ms.toFixed(2)} ms`;
+        const avg = s.history.reduce((a, b) => a + b, 0) / s.history.length;
+        document.getElementById(`${source}-latency-avg`).textContent = `${avg.toFixed(2)} ms`;
+        document.getElementById(`${source}-latency-n`).textContent = s.history.length;
+      }
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.source === "react" || msg.source === "qwik") {
+          appendLine(msg.source, msg.text);
+          // Resolve pending latency measurement
+          const s = latencyState[msg.source];
+          if (s.pendingT0 !== null && msg.text?.includes("[handler]")) {
+            const ms = performance.now() - s.pendingT0;
+            const label = s.pendingLabel;
+            const mode = s.pendingMode;
+            s.pendingT0 = null;
+            s.pendingLabel = null;
+            s.pendingMode = null;
+            recordLatency(msg.source, ms, label, mode);
+          }
+        }
+      });
+
+      function sendClick(target, label, mode = "warm") {
+        const frame = document.getElementById(`${target}-frame`);
+        const s = latencyState[target];
+        s.pendingT0 = performance.now();
+        s.pendingLabel = label;
+        s.pendingMode = mode;
+        frame.contentWindow.postMessage({ cmd: "click", label }, "*");
+      }
+
+      function resetTarget(target) {
+        consoles[target].innerHTML =
+          '<div class="line empty">waiting for messages…</div>';
+        counts[target].n = 0;
+        counts[target].el.textContent = 0;
+        latencyState[target].el.innerHTML =
+          '<div class="line empty">click a button to measure</div>';
+        latencyState[target].history = [];
+        latencyState[target].pendingT0 = null;
+        document.getElementById(`${target}-latency-last`).textContent = "—";
+        document.getElementById(`${target}-latency-avg`).textContent = "—";
+        document.getElementById(`${target}-latency-n`).textContent = "0";
+      }
+
+      document.querySelectorAll("button.action").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = btn.dataset.target;
+          const action = btn.dataset.action;
+          const frame = document.getElementById(`${target}-frame`);
+          if (action === "reload") {
+            resetTarget(target);
+            frame.src = frame.src;
+            return;
+          }
+          if (action === "cold-click") {
+            // Reload, wait for the iframe's load event, click ASAP. Note: HTTP cache
+            // is still warm — this measures cold-from-app-state, not cold-from-network.
+            // For true cold-network, throttle in DevTools first or use Disable cache.
+            resetTarget(target);
+            await new Promise((resolve) => {
+              frame.addEventListener("load", () => resolve(), { once: true });
+              frame.src = frame.src;
+            });
+            // Slight delay so the iframe's bootstrap script registers its
+            // postMessage listener before we send the click.
+            await new Promise((r) => setTimeout(r, 50));
+            sendClick(target, "like", "cold");
+            return;
+          }
+          const label = action === "click-like" ? "like" : "counter";
+          sendClick(target, label, "warm");
+        });
+      });
+
+      loadStats();
+    </script>
+  </body>
+</html>

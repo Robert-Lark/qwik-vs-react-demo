@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>React (standard) — above-the-fold demo</title>
+    <script>
+      // Forward console.log to dashboard parent window (no-op when opened directly).
+      (function () {
+        const orig = console.log.bind(console);
+        console.log = function (...args) {
+          orig(...args);
+          try {
+            window.parent !== window &&
+              window.parent.postMessage(
+                { source: "react", text: args.map(String).join(" ") },
+                "*"
+              );
+          } catch {}
+        };
+        // Allow dashboard to trigger clicks remotely.
+        window.addEventListener("message", function (e) {
+          if (!e.data || e.data.cmd !== "click") return;
+          var label = e.data.label; // "like" | "counter"
+          var btns = document.querySelectorAll("button");
+          for (var i = 0; i < btns.length; i++) {
+            var t = btns[i].textContent.toLowerCase();
+            if (label === "like" && t.indexOf("like") !== -1) { btns[i].click(); return; }
+            if (label === "counter" && t.indexOf("count") !== -1) { btns[i].click(); return; }
+          }
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--ssr-outlet--></div>
+    <script type="module" src="/src/entry-client.jsx"></script>
+  </body>
+</html>

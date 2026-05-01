@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+qwik-app/server/
+react-app/dist/
+**/.vite/
+
+# Editor / OS
+.DS_Store
+*.log
+.idea/
+*.tsbuildinfo
+**/tmp/
+
+# Env (none used in this demo, but defensive)
+.env
+.env.*

@@ -37,7 +37,7 @@ What you'll see immediately, side-by-side:
 - **React console:** four `[module] X loaded` lines. Every component executed during hydration.
 - **Qwik console:** empty. Nothing client-side ran.
 - **Sample button HTML:** React's is bare `<button>…</button>`. Qwik's includes `on:click="q-XXXX.js#…"` — a serialized handler reference.
-- **Initial JS payload:** ~144 KB (React) vs ~3 KB (Qwik).
+- **JS executed on initial load:** ~140 KB (React: 138 KB framework + 1.4 KB app) vs ~9 KB (Qwik: framework runtime, no app code).
 
 Click the **"Click Like"** / **"Click Counter"** buttons in the dashboard to fire the handlers programmatically:
 - React handler runs immediately (its JS is already loaded).
@@ -98,8 +98,8 @@ In React the static components (`Header`, `Hero`) executed module-scope code on 
 
 ## Signal 2: Network panel (Disable cache, JS filter)
 
-- **React**: ~144 KB JS bundle (~46 KB gzipped) on initial load. Nothing more on click.
-- **Qwik**: a ~3 KB qwikloader on initial load. Each click downloads its own tiny segment chunk on demand (~0.5 KB each).
+- **React**: ~140 KB of JS executed on initial load (~46 KB gzipped) — 138 KB vendor + 1.4 KB app. Nothing more on click.
+- **Qwik**: ~9 KB of framework JS executed on initial load (qwikloader 3.1 KB + prefetch service 3.6 KB + qwik-city init 2.2 KB) and **0 bytes** of app code. Each click downloads its own tiny handler segment on demand (~0.65 KB each). Qwik core (~50 KB) is preloaded but stays dormant until the first interaction.
 
 > Qwik may opportunistically *preload* (not execute) some segments via `requestIdleCallback` after the page is fully idle. Preload ≠ execute — the engine still doesn't run that code until an event fires. If you want the cleanest possible demo, throttle the network to "Slow 3G" and click within the first second; you'll see the segment fetched fresh on click.
 
@@ -117,6 +117,8 @@ Record from page load until idle:
 - **React Server Components** (Next.js / Remix / a framework that supports them) — moves component code off the client entirely.
 - **`React.lazy` / `Suspense`** — defers *below*-the-fold code, but anything above the fold still has to hydrate before the page is interactive.
 - **Islands architecture** (Astro, Eleventy + partial hydration) — different model, not "standard React."
+
+> **Caveat — React 18 selective hydration.** React 18's concurrent renderer makes hydration *interruptible* and event-prioritized: a click on a not-yet-hydrated subtree will jump the queue and hydrate that subtree first. So the page isn't literally frozen until every component executes — selective hydration changes the *scheduling*, not the *bytes*. The total JS executed and the parse cost are unchanged; what shifts is when each chunk runs. This is a real and useful improvement, but it doesn't refute the claim being measured here.
 
 Qwik's model is fundamentally different: the server serializes the application state into the HTML, the client downloads a tiny loader, and component code is fetched per-segment only when its event fires.
 
@@ -179,6 +181,15 @@ In numbers from this demo's actual production build:
 | App code shipped + executed on initial load | **1.42 KB** (all 4 components) | **0 B** |
 
 Even if every handler in the React app dynamically imported its dependencies, that 1.42 KB still ships and executes. As you scale up — 40 components instead of 4, providers, theming, context — that number grows linearly. Qwik's stays at 0.
+
+### To be precise about the disagreement
+
+Two different things are being talked about, and the rebuttal is narrow on purpose:
+
+- **Your pattern defers *libraries*** — the dependencies imported inside a handler. That's correct, idiomatic, and the demo doesn't contradict it. Use it.
+- **The demo's claim is about deferring *component code itself*** — the render functions, the closures that *create* those handlers, the parents and static siblings hydrated alongside. That's the cost your `import("lodash.sortby")` doesn't address, because by the time the click fires, the React tree containing that button has already been walked by `hydrateRoot`.
+
+These are not the same thing. Conceding the first doesn't concede the second. The headline metric — 1.42 KB / 0 B — is measuring the second, which is what's structurally different about the two frameworks.
 
 ### The "manual islands" version of your idea
 
